@@ -1,0 +1,98 @@
+go atlas
+title MOSFET
+mesh space.mult=1
+
+#x mesh
+x.mesh loc=0.000 spacing=0.005
+x.mesh loc=0.015 spacing=0.005
+x.mesh loc=0.040 spacing=0.0002
+x.mesh loc=0.060 spacing=0.0002
+x.mesh loc=0.085 spacing=0.005
+x.mesh loc=0.100 spacing=0.005
+
+#y mesh
+y.mesh loc=0.000 spacing=0.005
+y.mesh loc=0.001 spacing=0.005
+y.mesh loc=0.002 spacing=0.0002
+y.mesh loc=0.012 spacing=0.0002
+y.mesh loc=0.022 spacing=0.005
+y.mesh loc=0.032 spacing=0.005
+
+
+#region
+region num=1 material= Air       
+region num=2 material= HfO2       x.min=0.015   x.max=0.085    y.min=0.001   y.max=0.002
+region num=3 material= silicon    x.min=0.000   x.max=0.100    y.min=0.002   y.max=0.012
+region num=4 material= HfO2       x.min=0.000   x.max=0.100    y.min=0.012   y.max=0.022 
+region num=5 material= silicon    x.min=0.000   x.max=0.100    y.min=0.022   y.max=0.032
+
+
+#electrode
+electrode name=source x.min=0.000 x.max=0.015 y.min=0.001 y.max=0.002
+electrode name=gate   x.min=0.040 x.max=0.060 y.min=0.000 y.max=0.001
+electrode name=drain  x.min=0.085 x.max=0.100 y.min=0.001 y.max=0.002
+
+
+#doping
+doping uniform n.type conc=1e19 region=3
+doping uniform p.type conc=1e20 region=5
+
+
+#contact
+contact name = source
+contact name = gate   workfunction=5.1
+contact name = drain
+save outf=soi.str
+
+
+#models
+model cvt srh auger fermi bgn 
+output e.field j.electron j.hole j.conduc j.total ex.field ey.field e.mobility h.mobility qsse.temp h.temp qfn qfp con.band val.band j.disp 
+material material=silicon region=3 taup0=1e-7 taun0=1e-7 
+solve init
+
+
+#method
+method newton 
+
+
+#solve 
+solve init
+solve prev
+solve vdrain=0
+solve vdrain=0.01
+solve vdrain=0.02
+solve vdrain=0.03
+solve vdrain=0.04
+solve vdrain=0.05
+log outf=soi_drain_005.log
+solve name=gate vgate=0 vstep=0.1 vfinal=1
+extract name="vt1" x.val from curve ((v."gate"), log10(abs(i."drain"))) where y.val=-7
+log off
+
+solve init
+solve prev
+solve vsource=0
+solve vdrain=0
+solve vdrain=0.2
+solve vdrain=0.4
+solve vdrain=0.6
+solve vdrain=0.8
+solve vdrain=1 
+log outf=soi_drain_1.log master
+solve vgate=0 vstep=0.1 vfinal=1 name=gate
+save outf=soi_drain_1.str
+extract name="vt2" x.val from curve ((v."gate"),log10(abs (i."drain"))) where y.val=-7
+log off
+
+
+extract name="DIBL" ($"vt1"-$"vt2")/(1-0.05)
+extract name="Subtreshold_swing" 1.0/slope(maxslope(curve(v."gate",log10(abs(i."drain")))))
+extract name="I_off" y.val from curve(v."gate",i."drain") where x.val=0
+extract name="I_on"  y.val from curve(v."gate",i."drain") where x.val=1
+extract name="I_on vs I_off" $I_on/$I_off
+extract name="Vt" x.val from curve ((v."gate"),log10(abs(i."drain"))) where y.val=-7
+
+
+tonyplot soi_drain_1.log
+quit

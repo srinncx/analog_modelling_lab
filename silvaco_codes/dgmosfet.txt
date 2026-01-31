@@ -1,0 +1,106 @@
+go atlas
+TITLE DGMOSFET
+
+### Meshing
+mesh space.mult=1
+
+x.mesh loc=0.000        spacing=0.01
+x.mesh loc=0.002        spacing=0.005
+x.mesh loc=0.102        spacing=0.001
+x.mesh loc=0.202        spacing=0.001
+x.mesh loc=0.302        spacing=0.005
+x.mesh loc=0.304        spacing=0.01
+
+y.mesh loc=0.000        spacing=0.01
+y.mesh loc=0.002        spacing=0.005
+y.mesh loc=0.004        spacing=0.001
+y.mesh loc=0.014        spacing=0.001
+y.mesh loc=0.016        spacing=0.005
+y.mesh loc=0.018        spacing=0.01
+
+
+### Region
+region num=1 material= Air       
+region num=2 material= SiO2      x.min=0.102   x.max=0.202    y.min=0.002   y.max=0.004
+region num=3 material= silicon   x.min=0.002   x.max=0.102    y.min=0.004   y.max=0.014
+region num=4 material= silicon   x.min=0.102   x.max=0.202    y.min=0.004   y.max=0.014
+region num=5 material= silicon   x.min=0.202   x.max=0.302    y.min=0.004   y.max=0.014
+region num=6 material= SiO2      x.min=0.102   x.max=0.202    y.min=0.014   y.max=0.016 
+
+### Electrode
+electrode name=gate        x.min=0.102    x.max=0.202    y.min=0.000      y.max=0.002
+electrode name=gate        x.min=0.102    x.max=0.202    y.min=0.016      y.max=0.018
+electrode name=source      x.min=0.000    x.max=0.002    y.min=0.004      y.max=0.014
+electrode name=drain       x.min=0.302    x.max=0.304    y.min=0.004      y.max=0.014
+
+
+### Doping
+doping uniform n.type conc=1e20 reg=3   
+doping uniform p.type conc=1e18 reg=4
+doping uniform n.type conc=1e20 reg=5   
+
+
+### Contact
+contact name=source
+contact name=gate workfunction=4.7
+contact name=drain
+save outf= dgmosfet.str
+
+
+### Models
+models fldmob bipolar
+output e.field j.electron j.hole j.conduc j.total ex.field ey.field e.mobility h.mobility qsse.temp h.temp qfn qfp con.band val.band j.disp
+solve init
+
+
+#method
+method newton 
+
+
+#vgate=0
+solve init
+solve prev
+solve vgate=0
+log outf=dgmosfet_gate_0.log master
+solve name=drain vdrain=0 vstep=0.1 vfinal=1 
+save outf=dgmosfet_gate_0.str
+log off
+
+
+#vgate=3
+solve init
+solve prev
+solve vgate=0
+solve vgate=0.1
+solve vgate=0.2
+solve vgate=0.4
+solve vgate=0.6
+solve vgate=0.8
+solve vgate=1
+log outf=dgmosfet_gate_1.log master
+solve name=drain vdrain=0 vstep=0.1 vfinal=1 
+save outf=dgmosfet_gate_1.str
+log off
+
+#vdrain=1
+solve init
+solve prev
+solve vdrain=0
+solve vdrain=0.1
+solve vdrain=0.2
+solve vdrain=0.4
+solve vdrain=0.6
+solve vdrain=0.8
+solve vdrain=1
+log outf=dgmosfet_drain_1.log
+solve name=gate vgate=0 vstep=0.5 vfinal=1
+
+extract name="Subtreshold_swing" 1.0/slope(maxslope(curve(v."gate",log10(abs(i."drain")))))
+extract name="I_off" y.val from curve(v."gate",i."drain") where x.val=0
+extract name="I_on"  y.val from curve(v."gate",i."drain") where x.val=1
+extract name="I_on vs I_off" $I_on/$I_off
+extract name="Vt" x.val from curve ((v."gate"),log10(abs(i."drain"))) where y.val=-7
+
+log off
+
+quit

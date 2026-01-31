@@ -1,0 +1,58 @@
+go atlas
+TITLE PN diode
+
+### Meshing
+mesh space.mult =1
+
+x.mesh loc=0.00 spac=0.1
+x.mesh loc=10 spac=0.1
+
+y.mesh loc=0 spac=0.1
+y.mesh loc=0.001 spac=0.1
+y.mesh loc=2.001 spac=0.05
+y.mesh loc=4.001 spac=0.1
+y.mesh loc=4.002 spac=0.1
+
+### Region
+region num=1 material=Air
+region num=2 silicon x.min=0 x.max=10 y.min=0.001 y.max=2.001
+region num=3 silicon x.min=0 x.max=10 y.min=2.001 y.max=4.001
+
+### Electrode
+electrode name= anode x.min=0 x.max=10 y.min=0.0 y.max=0.001
+electrode name=cathode x.min=0 x.max=10 y.min=4.001 y.max=4.002
+
+### Doping
+doping uniform p.type conc=5e15 reg=2
+doping uniform n.type conc=1e17 reg=3
+
+### Contact
+contact name=anode
+contact name=cathode
+save outf=diode.str
+
+###Models
+model bipolar
+solve init
+
+### Methods
+method newton
+
+### Solve
+solve vcathode=0 vanode=0
+output con.band val.band
+save outf=diode_c_0_a_0.str
+
+solve vcathode=1 vanode=0
+save outf=diode_c_1_a_0.str
+
+solve init
+solve vcathode=0
+
+log outf=diode_c_0_a_2.log master
+solve vanode=-2 vstep=0.1 vfinal=2 name=anode
+
+save outf= diode_c_0_a_2.str
+log off
+tonyplot diode_c_0_a_2.log
+quit

@@ -1,0 +1,66 @@
+go atlas
+TITLE MOSFET
+
+### Meshing
+mesh space.mult=1
+
+x.mesh loc=0          spacing=0.005
+x.mesh loc=0.05       spacing=0.001
+x.mesh loc=0.1        spacing=0.0005
+x.mesh loc=0.15       spacing=0.0005
+x.mesh loc=0.2        spacing=0.001
+x.mesh loc=0.25       spacing=0.005
+
+y.mesh loc=0          spacing=0.005
+y.mesh loc=0.002      spacing=0.001
+y.mesh loc=0.004      spacing=0.0005
+y.mesh loc=0.014      spacing=0.001
+
+
+### Region
+region num=1 material=Air
+region num=2 silicon   x.min=0     x.max=0.1    y.min=0.004 y.max=0.014 
+region num=3 silicon   x.min=0.1   x.max=0.15   y.min=0.004 y.max=0.014 
+region num=4 silicon   x.min=0.15  x.max=0.25   y.min=0.004 y.max=0.014 
+region num=5 SiO2      x.min=0.1   x.max=0.15   y.min=0.002 y.max=0.004 
+
+### Electrode
+electrode name=source      x.min=0     x.max=0.05    y.min=0.002   y.max=0.004
+electrode name=gate        x.min=0.1   x.max=0.15    y.min=0       y.max=0.002
+electrode name=drain       x.min=0.20  x.max=0.25    y.min=0.002   y.max=0.004
+
+
+### Doping
+doping uniform n.type conc=1e20 reg=2   
+doping uniform p.type conc=1e16 reg=3
+doping uniform n.type conc=1e20 reg=4   
+
+### Contact
+contact name=source
+contact name=gate
+contact name=drain
+save outf= mosfet.str
+
+### Models
+models srh bgn fermi conmob fldmob surfmob cvt print bipolar
+solve init
+
+### Methods
+method gummel block newton trap
+
+solve init
+log outf=mosfet_drain.log master
+solve vgate=3
+solve vdrain=0 vstep=0.5 vfinal=5 name=drain
+save outf=mosfet_drain.str
+log off
+
+solve init
+log outf=mosfet_gate.log master
+solve vdrain=3
+solve vgate=0.0 vstep=0.5 vfinal=5 name=gate
+save outf=mosfet_gate.str
+log off
+
+
+quit

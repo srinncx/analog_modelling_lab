@@ -1,0 +1,72 @@
+go atlas
+TITLE NPN transistor
+
+### Meshing
+mesh space.mult=1
+
+x.mesh loc=0      spacing=0.1
+x.mesh loc=3      spacing=0.05
+x.mesh loc=3.1    spacing=0.1
+x.mesh loc=3.4    spacing=0.1
+x.mesh loc=3.5    spacing=0.05
+x.mesh loc=3.6    spacing=0.1
+x.mesh loc=8.4    spacing=0.1
+x.mesh loc=8.5    spacing=0.05
+x.mesh loc=8.6    spacing=0.1
+x.mesh loc=8.9    spacing=0.1
+x.mesh loc=9      spacing=0.05
+x.mesh loc=12     spacing=0.1
+
+y.mesh loc=0      spacing=0.1
+y.mesh loc=0.1    spacing=0.1
+y.mesh loc=3.1    spacing=0.05
+y.mesh loc=3.6    spacing=0.05
+y.mesh loc=6.6    spacing=0.1
+y.mesh loc=6.7    spacing=0.1
+
+### Region
+region num=1 material=Air
+
+### Collector
+region num=2 silicon x.min=0   x.max=12  y.min=0.1 y.max=6.6 
+
+### Base
+region num=3 silicon x.min=3   x.max=9   y.min=0.1 y.max=3.6  
+
+### Emitter
+region num=4 silicon x.min=3.5 x.max=8.5 y.min=0.1 y.max=3.1 
+
+### Electrode
+electrode name=base      x.min=3.1   x.max=3.4   y.min=0   y.max=0.1
+electrode name=base      x.min=8.6   x.max=8.9   y.min=0   y.max=0.1
+electrode name=emitter   x.min=3.6   x.max=8.4   y.min=0   y.max=0.1
+electrode name=collector x.min=3.6   x.max=8.4   y.min=6.6 y.max=6.7
+
+### Doping
+doping uniform n.type conc=1e15 reg=2
+doping uniform p.type conc=1e16 reg=3
+doping uniform n.type conc=1e19 reg=4
+
+### Contact
+contact name=collector
+contact name=base
+contact name=emitter
+save outf= npn_bjt_transistor.str
+
+### Models
+models bipolar FLDMOB
+solve init
+
+### Methods
+method newton
+
+solve init
+solve vemitter=0
+log outf= bjt_b_0.6_c_8.log master
+solve vbase=0.6 vcollector=0 vstep=0.5 vfinal=8 name=collector
+save outf= bjt_b_0.6_c_8.str
+log off
+
+tonyplot bjt_b_0.6_c_8.log
+
+quit
